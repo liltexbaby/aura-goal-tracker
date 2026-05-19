@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  /* Aura brand palette */
+  --color-aura-cream: #FAF7F2;
+  --color-aura-beige: #F5F0E8;
+  --color-aura-warm-white: #FEFCF9;
+  --color-aura-blush: #E8D5C4;
+  --color-aura-warm-gray: #9C9189;
+  --color-aura-warm-gray-light: #C8BFB8;
+  --color-aura-sage: #7A8C6E;
+  --color-aura-sage-light: #A8B89A;
+  --color-aura-charcoal: #2C2926;
+  --color-aura-charcoal-soft: #4A4540;
+  --color-aura-mist: #EDE8E3;
+
+  /* Typography */
+  --font-serif: var(--font-playfair), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+
+  /* Border radius */
+  --radius-card: 1.25rem;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-card: 0 2px 16px 0 rgba(44, 41, 38, 0.06), 0 1px 4px 0 rgba(44, 41, 38, 0.04);
+  --shadow-card-hover: 0 4px 24px 0 rgba(44, 41, 38, 0.1), 0 2px 8px 0 rgba(44, 41, 38, 0.06);
+}
+
+:root {
+  --background: #FAF7F2;
+  --foreground: #2C2926;
+}
+
+html {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Smooth focus rings */
+*:focus-visible {
+  outline: 2px solid #7A8C6E;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #C8BFB8;
+  border-radius: 9999px;
+}
