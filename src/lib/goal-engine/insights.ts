@@ -1,6 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Supportive Insight Generator
 // Pure TypeScript — no React/Next imports. Portable to React Native.
+//
+// Insights are data-reflective: they reference the user's actual numbers
+// (completed count, target, streak) and category-specific language so
+// each message feels personal, not generic.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type {
@@ -8,196 +12,182 @@ import type {
   SupportiveInsight,
   ProgressState,
   GoalCategory,
+  WeeklyGoal,
 } from "./types";
 
-// Each state has multiple copy variations — we pick based on remaining days
-// and target count to keep messages from feeling generic.
+// ─── Category-specific behavioral language ───────────────────────────────────
 
-const insightsByState: Record<
-  ProgressState,
-  Array<{
-    message: string;
-    tone: SupportiveInsight["tone"];
-  }>
+const categoryVerbs: Record<
+  GoalCategory,
+  { past: string; noun: string; session: string }
 > = {
-  not_started: [
-    {
-      message:
-        "Your intention is already set. The first step is always the smallest — what feels right today?",
-      tone: "encouraging",
-    },
-    {
-      message:
-        "Beginning is its own kind of courage. There's no perfect moment, just this one.",
-      tone: "gentle",
-    },
-    {
-      message:
-        "You chose this goal for a reason. Let that reason guide a single, gentle action today.",
-      tone: "grounding",
-    },
-  ],
-  early: [
-    {
-      message:
-        "You've started. That matters more than you know. Keep this gentle momentum going.",
-      tone: "encouraging",
-    },
-    {
-      message:
-        "The week is fresh and so is your intention. Each day you show up is a quiet promise kept.",
-      tone: "gentle",
-    },
-    {
-      message:
-        "Early days carry a special kind of possibility. You're already in motion.",
-      tone: "encouraging",
-    },
-  ],
-  on_track: [
-    {
-      message:
-        "You're right where you need to be. Your consistency is quietly building something real.",
-      tone: "encouraging",
-    },
-    {
-      message:
-        "This is what rhythm looks like — not perfect, just present. You're doing it.",
-      tone: "grounding",
-    },
-    {
-      message:
-        "You've found your pace. Trust it. Let the rest of the week unfold from here.",
-      tone: "gentle",
-    },
-    {
-      message:
-        "Every check-in is a small vote for the version of yourself you're becoming.",
-      tone: "encouraging",
-    },
-  ],
-  behind: [
-    {
-      message:
-        "This week got away from you a little. That's okay — reset gently or choose one grounding action today.",
-      tone: "gentle",
-    },
-    {
-      message:
-        "Life doesn't always follow our plans. What matters is what you choose right now.",
-      tone: "grounding",
-    },
-    {
-      message:
-        "You're one check-in away from turning this around. A small action tonight keeps the promise you made to yourself.",
-      tone: "encouraging",
-    },
-    {
-      message:
-        "There's still time. Not for perfection — just for presence. One moment at a time.",
-      tone: "gentle",
-    },
-  ],
-  completed: [
-    {
-      message:
-        "You've reached your goal this week. Let this feel like evidence that your rhythm is working.",
-      tone: "celebratory",
-    },
-    {
-      message:
-        "You did it. This kind of follow-through builds trust with yourself — that's the real reward.",
-      tone: "celebratory",
-    },
-    {
-      message:
-        "Goal complete. Take a breath and feel this fully. You showed up for yourself.",
-      tone: "celebratory",
-    },
-    {
-      message:
-        "Consistency compounds. You're building something quietly powerful, week by week.",
-      tone: "celebratory",
-    },
-  ],
-  expired: [
-    {
-      message:
-        "This week is behind you. Whatever happened, a new intention is always just one breath away.",
-      tone: "gentle",
-    },
-    {
-      message:
-        "Every week is a fresh start. What would you like to nurture next?",
-      tone: "grounding",
-    },
-    {
-      message:
-        "Wellness isn't about streaks — it's about returning. You can always return.",
-      tone: "gentle",
-    },
-  ],
+  sleep:       { past: "slept early",            noun: "sleep",      session: "night of good sleep"  },
+  mindfulness: { past: "meditated",              noun: "mindfulness", session: "meditation"           },
+  movement:    { past: "moved your body",         noun: "movement",   session: "session"              },
+  nutrition:   { past: "nourished yourself",      noun: "nutrition",  session: "nourishing day"       },
+  breathwork:  { past: "done breathwork",         noun: "breathwork", session: "breathing session"    },
+  journaling:  { past: "journaled",              noun: "journaling", session: "journal entry"        },
 };
 
-/**
- * Picks a consistent (non-random) insight for a given progress state
- * using the completed count as a deterministic seed for variety.
- */
-function pickInsight(
-  state: ProgressState,
-  seed: number
-): SupportiveInsight["tone"] extends never ? never : { message: string; tone: SupportiveInsight["tone"] } {
-  const pool = insightsByState[state];
-  const index = seed % pool.length;
-  return pool[index];
+// ─── Helper: pluralise "day/days" ─────────────────────────────────────────
+
+function days(n: number) {
+  return `${n} day${n !== 1 ? "s" : ""}`;
+}
+function times(n: number) {
+  return `${n} time${n !== 1 ? "s" : ""}`;
 }
 
-/**
- * Category-aware postscripts that add specificity to the insight.
- */
-const categoryPostscripts: Partial<Record<GoalCategory, string>> = {
-  sleep: " Your body does its best healing in the quiet hours.",
-  breathwork: " Even one conscious breath is a moment of returning home.",
-  journaling: " Writing is one of the gentlest forms of self-knowledge.",
-  mindfulness: " Presence is the practice. You're already practicing.",
-  movement: " Your body is grateful for every way you move it.",
-  nutrition: " Nourishment is an act of care, not control.",
-};
+// ─── Data-reflective template builder ────────────────────────────────────────
+
+function buildInsight(
+  state: ProgressState,
+  completedCount: number,
+  targetCount: number,
+  remainingDays: number,
+  currentStreak: number,
+  category: GoalCategory
+): { message: string; tone: SupportiveInsight["tone"] } {
+  const v = categoryVerbs[category];
+  const needed = targetCount - completedCount;
+
+  switch (state) {
+    case "not_started": {
+      return {
+        message: `You haven't ${v.past} yet this week. There ${remainingDays === 1 ? "is" : "are"} still ${days(remainingDays)} left — what would one ${v.session} look like today?`,
+        tone: "gentle",
+      };
+    }
+
+    case "early": {
+      if (currentStreak >= 2) {
+        return {
+          message: `You've ${v.past} ${days(currentStreak)} in a row to start the week. A gentle rhythm is already forming.`,
+          tone: "encouraging",
+        };
+      }
+      return {
+        message: `You've ${v.past} ${times(completedCount)} so far this week. An early start is still a start — keep coming back.`,
+        tone: "gentle",
+      };
+    }
+
+    case "on_track": {
+      // One away from goal
+      if (completedCount === targetCount - 1) {
+        return {
+          message: `You've ${v.past} ${completedCount} out of ${targetCount} days. One more ${v.session} and you've hit your goal — you're right there.`,
+          tone: "encouraging",
+        };
+      }
+      // Strong streak
+      if (currentStreak >= 3) {
+        return {
+          message: `${currentStreak} days in a row of ${v.noun}. That consistency is quietly becoming part of who you are.`,
+          tone: "encouraging",
+        };
+      }
+      // Two in a row
+      if (currentStreak === 2) {
+        return {
+          message: `You've ${v.past} ${completedCount} out of ${targetCount} days, including two in a row. Keep that thread going.`,
+          tone: "grounding",
+        };
+      }
+      // Default on-track
+      return {
+        message: `You've ${v.past} ${completedCount} out of ${targetCount} days so far. You're right on pace — keep showing up.`,
+        tone: "encouraging",
+      };
+    }
+
+    case "behind": {
+      if (completedCount === 0) {
+        return {
+          message: `You haven't ${v.past} yet, but ${days(remainingDays)} remain. Even one ${v.session} this week makes this week count.`,
+          tone: "gentle",
+        };
+      }
+      // Tight: need more than 1 per day
+      if (remainingDays === 1) {
+        return {
+          message: `You've ${v.past} ${completedCount} out of ${targetCount} days. Today is your last chance this week — even one more ${v.session} shifts the story.`,
+          tone: "grounding",
+        };
+      }
+      return {
+        message: `You've ${v.past} ${completedCount} out of ${targetCount} days. You need ${needed} more in ${days(remainingDays)} — one at a time.`,
+        tone: "grounding",
+      };
+    }
+
+    case "completed": {
+      if (currentStreak >= 3) {
+        return {
+          message: `You've ${v.past} ${completedCount} out of ${targetCount} days — including ${currentStreak} in a row to close the week. That's real follow-through.`,
+          tone: "celebratory",
+        };
+      }
+      return {
+        message: `You've ${v.past} ${completedCount} out of ${targetCount} days this week. Goal reached — let this feel like evidence that your rhythm works.`,
+        tone: "celebratory",
+      };
+    }
+
+    case "expired": {
+      if (completedCount === 0) {
+        return {
+          message: `This week passed without any ${v.noun}. No judgment — a fresh intention is always just one breath away.`,
+          tone: "gentle",
+        };
+      }
+      if (completedCount >= targetCount) {
+        return {
+          message: `You finished the week having ${v.past} ${completedCount} out of ${targetCount} days. That kind of follow-through builds real momentum.`,
+          tone: "celebratory",
+        };
+      }
+      return {
+        message: `You ${v.past} ${completedCount} out of ${targetCount} days this week. Returning next week is what the practice is about.`,
+        tone: "gentle",
+      };
+    }
+
+    default:
+      return {
+        message: `Each check-in is a small vote for the version of yourself you're building.`,
+        tone: "encouraging",
+      };
+  }
+}
+
+// ─── Public API ───────────────────────────────────────────────────────────────
 
 /**
- * Generates a warm, emotionally intelligent insight message
- * based on the user's current progress and goal category.
+ * Generates a warm, data-reflective insight message based on the user's
+ * actual progress numbers, streak, and goal category.
  *
- * @param progress - computed progress data
- * @param category - the goal category for added specificity
- * @param seed - deterministic variation seed (use completedCount)
+ * @param progress - computed progress data (includes completedCount, streak, etc.)
+ * @param goal     - the weekly goal (for category + title context)
  */
 export function generateSupportiveInsight(
   progress: WeeklyProgressData,
-  category: GoalCategory,
-  seed?: number
+  goal: WeeklyGoal | GoalCategory  // Accept either full goal or just category (backward compat)
 ): SupportiveInsight {
-  const { progressState, completedCount, remainingDays } = progress;
-  const effectiveSeed = seed ?? completedCount + remainingDays;
+  const { progressState, completedCount, targetCount, remainingDays, currentStreak } = progress;
 
-  const picked = pickInsight(progressState, effectiveSeed);
+  // Support both calling patterns: generateSupportiveInsight(progress, goal) or (progress, category)
+  const category: GoalCategory =
+    typeof goal === "string" ? goal : goal.category;
 
-  // Add category postscript for on_track/completed states (not when behind/expired to keep it clean)
-  let message = picked.message;
-  if (
-    progressState === "on_track" ||
-    progressState === "completed" ||
-    progressState === "early"
-  ) {
-    const postscript = categoryPostscripts[category];
-    if (postscript) {
-      message = message + postscript;
-    }
-  }
-
-  return {
-    message,
-    tone: picked.tone,
+  const { message, tone } = buildInsight(
     progressState,
-  };
+    completedCount,
+    targetCount,
+    remainingDays,
+    currentStreak,
+    category
+  );
+
+  return { message, tone, progressState };
 }

@@ -4,7 +4,6 @@ import { getActiveGoal } from "@/server/goal-actions";
 import { GoalSetupForm } from "@/components/goal/GoalSetupForm";
 import { GoalCard } from "@/components/goal/GoalCard";
 import { DashboardClient } from "@/components/goal/DashboardClient";
-import { ResetGoalDialog } from "@/components/goal/ResetGoalDialog";
 import { PageTransition } from "@/components/goal/PageTransition";
 import { format } from "date-fns";
 
@@ -39,16 +38,16 @@ export default async function HomePage() {
   return (
     <main className="flex flex-col flex-1 min-h-screen bg-aura-cream">
 
-      {/* ── Persistent header — never transitions ───────────────────────────── */}
+      {/* ── Persistent header — never transitions ── */}
       <header className="px-6 py-5 flex items-center justify-between max-w-2xl mx-auto w-full">
         <AuraLogo />
         {goal && <span className="text-xs text-aura-warm-gray">{today}</span>}
       </header>
 
-      {/* ── Transitioning content ────────────────────────────────────────────
+      {/* ── Transitioning content ──────────────────────────────────────────────
           PageTransition keys on "setup" vs "dashboard".
-          When the RSC re-renders after goal creation, the key change triggers
-          AnimatePresence to exit the setup view and enter the dashboard view.
+          When the RSC re-renders after goal creation (or reset), the key
+          change triggers AnimatePresence to exit one view and enter the other.
       ─────────────────────────────────────────────────────────────────────── */}
       <PageTransition pageKey={goal ? "dashboard" : "setup"}>
         {goal ? (
@@ -71,13 +70,10 @@ export default async function HomePage() {
               </p>
             </section>
 
+            {/* GoalCard now embeds the edit/reset icon directly */}
             <GoalCard goal={goal} />
 
             <DashboardClient goal={goal} initialCheckins={checkins} />
-
-            <div className="flex justify-center pt-4">
-              <ResetGoalDialog goal={goal} />
-            </div>
           </div>
         ) : (
           /* ── Setup ─────────────────────────────────────────────────────── */

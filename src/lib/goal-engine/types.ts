@@ -58,6 +58,8 @@ export interface WeeklyProgressData {
   progressState: ProgressState;
   isAhead: boolean;
   isBehind: boolean;
+  /** Consecutive completed days ending on today or yesterday */
+  currentStreak: number;
   dayStatuses: DayStatus[];
 }
 

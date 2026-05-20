@@ -9,6 +9,8 @@ import { useActionState } from "react";
 
 interface ResetGoalDialogProps {
   goal: WeeklyGoal;
+  /** "text" = underlined link (default) | "icon" = small pencil button */
+  variant?: "text" | "icon";
 }
 
 type DialogView = "menu" | "edit" | "confirm_reset";
@@ -44,7 +46,7 @@ const viewVariants = {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export function ResetGoalDialog({ goal }: ResetGoalDialogProps) {
+export function ResetGoalDialog({ goal, variant = "text" }: ResetGoalDialogProps) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<DialogView>("menu");
   const [resetPending, startResetTransition] = useTransition();
@@ -78,12 +80,22 @@ export function ResetGoalDialog({ goal }: ResetGoalDialogProps) {
   return (
     <>
       {/* Trigger */}
-      <button
-        onClick={handleOpen}
-        className="text-xs text-aura-warm-gray underline underline-offset-2 decoration-aura-warm-gray-light hover:text-aura-charcoal-soft hover:decoration-aura-charcoal-soft transition-colors duration-150"
-      >
-        Adjust or reset goal
-      </button>
+      {variant === "icon" ? (
+        <button
+          onClick={handleOpen}
+          aria-label="Adjust or reset goal"
+          className="w-7 h-7 rounded-full flex items-center justify-center text-aura-warm-gray hover:bg-aura-mist hover:text-aura-charcoal transition-colors duration-150"
+        >
+          <PenLine size={13} strokeWidth={1.5} />
+        </button>
+      ) : (
+        <button
+          onClick={handleOpen}
+          className="text-xs text-aura-warm-gray underline underline-offset-2 decoration-aura-warm-gray-light hover:text-aura-charcoal-soft hover:decoration-aura-charcoal-soft transition-colors duration-150"
+        >
+          Adjust or reset goal
+        </button>
+      )}
 
       {/* Animated dialog */}
       <AnimatePresence>

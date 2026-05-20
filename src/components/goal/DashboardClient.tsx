@@ -67,8 +67,8 @@ export function DashboardClient({ goal, initialCheckins }: DashboardClientProps)
   );
 
   const insight = useMemo(
-    () => generateSupportiveInsight(progress, goal.category),
-    [progress, goal.category]
+    () => generateSupportiveInsight(progress, goal),
+    [progress, goal]
   );
 
   const recommendations = useMemo(
@@ -121,6 +121,9 @@ export function DashboardClient({ goal, initialCheckins }: DashboardClientProps)
           <h2 className="text-xs font-medium uppercase tracking-widest text-aura-warm-gray">
             Recommended for you
           </h2>
+          <span className="text-[10px] text-aura-warm-gray-light tracking-wide">
+            Powered by Aura · placeholder
+          </span>
         </div>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div

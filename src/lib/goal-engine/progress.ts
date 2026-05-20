@@ -130,6 +130,40 @@ function buildDayStatuses(
 }
 
 /**
+ * Calculates the current streak of consecutive completed days ending on
+ * today or yesterday (so a streak doesn't break just because today isn't
+ * checked in yet).
+ */
+function calculateCurrentStreak(dayStatuses: DayStatus[], today: Date): number {
+  const todayStr = toLocalDateString(today);
+
+  // Build a set of completed dates for fast lookup
+  const completedDates = new Set(
+    dayStatuses.filter((d) => d.completed).map((d) => d.date)
+  );
+
+  // Walk backwards from today; stop at the first non-completed day
+  let streak = 0;
+  const cursor = new Date(today);
+
+  // Allow streak to start from yesterday if today isn't checked in yet
+  if (!completedDates.has(todayStr)) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+
+  while (true) {
+    const dateStr = toLocalDateString(cursor);
+    if (!completedDates.has(dateStr)) break;
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+    // Don't go before the week started
+    if (streak > 7) break;
+  }
+
+  return streak;
+}
+
+/**
  * Main progress calculation function.
  * Takes a goal + its check-ins and returns all derived progress data.
  */
@@ -167,6 +201,7 @@ export function calculateWeeklyProgress(
   const isBehind = progressState === "behind";
 
   const dayStatuses = buildDayStatuses(goal, checkins, today);
+  const currentStreak = calculateCurrentStreak(dayStatuses, today);
 
   return {
     completedCount,
@@ -177,6 +212,7 @@ export function calculateWeeklyProgress(
     progressState,
     isAhead,
     isBehind,
+    currentStreak,
     dayStatuses,
   };
 }
